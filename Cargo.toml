@@ -30,7 +30,7 @@ tar = "0.4"
 reflink-copy = "0.1"
 rustc-hash = "2"
 compact_str = { version = "0.10", features = ["serde"] }
-petgraph = "0.7"
+petgraph = "0.8"
 clap = { version = "4", features = ["derive"] }
 anyhow = "1"
 thiserror = "2"
