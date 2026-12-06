@@ -1,0 +1,13 @@
+[package]
+name = "zz-lockfile"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+compact_str.workspace = true
+memmap2.workspace = true
+rkyv.workspace = true
+rustc-hash.workspace = true
+thiserror.workspace = true
+zz-core = { path = "../zz-core" }
+zz-resolver = { path = "../zz-resolver" }

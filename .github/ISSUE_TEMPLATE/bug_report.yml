@@ -1,0 +1,31 @@
+name: Bug report
+description: Report a reproducible problem with ZZ
+body:
+  - type: markdown
+    attributes:
+      value: Please redact tokens and other private information from logs and examples.
+  - type: input
+    id: version
+    attributes:
+      label: "ZZ version from zz --version"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system or runner image and architecture
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal command and package.json if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

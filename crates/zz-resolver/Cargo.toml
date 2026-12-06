@@ -1,0 +1,15 @@
+[package]
+name = "zz-resolver"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+compact_str.workspace = true
+dashmap.workspace = true
+futures.workspace = true
+node-semver.workspace = true
+rustc-hash.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+zz-core = { path = "../zz-core" }
+zz-registry = { path = "../zz-registry" }

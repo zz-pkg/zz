@@ -1,0 +1,27 @@
+[package]
+name = "zz-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "zz"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+compact_str.workspace = true
+flate2.workspace = true
+hex.workspace = true
+node-semver.workspace = true
+reqwest.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tar.workspace = true
+tokio.workspace = true
+zz-core = { path = "../zz-core" }
+zz-lockfile = { path = "../zz-lockfile" }
+zz-registry = { path = "../zz-registry" }
+zz-resolver = { path = "../zz-resolver" }
+zz-scripts = { path = "../zz-scripts" }
+zz-store = { path = "../zz-store" }

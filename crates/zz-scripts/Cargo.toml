@@ -1,0 +1,16 @@
+[package]
+name = "zz-scripts"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+compact_str.workspace = true
+petgraph.workspace = true
+rustc-hash.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+zz-core = { path = "../zz-core" }
+zz-resolver = { path = "../zz-resolver" }
+zz-store = { path = "../zz-store" }

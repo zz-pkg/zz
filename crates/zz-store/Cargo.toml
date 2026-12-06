@@ -1,0 +1,26 @@
+[package]
+name = "zz-store"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+compact_str.workspace = true
+dashmap.workspace = true
+dirs.workspace = true
+flate2.workspace = true
+futures.workspace = true
+hex.workspace = true
+node-semver.workspace = true
+rayon.workspace = true
+reflink-copy.workspace = true
+reqwest.workspace = true
+rustc-hash.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tar.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+zz-core = { path = "../zz-core" }
+zz-registry = { path = "../zz-registry" }
+zz-resolver = { path = "../zz-resolver" }

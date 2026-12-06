@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/zz-pkg/zz/security/advisories/new
+    about: Submit a confidential security report to the maintainers.
