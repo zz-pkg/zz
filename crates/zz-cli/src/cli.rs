@@ -19,7 +19,11 @@ pub enum Commands {
         packages: Vec<String>,
         #[arg(short = 'D', long, help = "Save to devDependencies")]
         dev: bool,
-        #[arg(short = 'g', long, help = "Install packages globally into ~/.zz/global")]
+        #[arg(
+            short = 'g',
+            long,
+            help = "Install packages globally into ~/.zz/global"
+        )]
         global: bool,
         #[arg(long, help = "Custom npm registry URL (overrides .npmrc)")]
         registry: Option<String>,
@@ -33,7 +37,10 @@ pub enum Commands {
             help = "Force re-resolve and relink even if up to date"
         )]
         force: bool,
-        #[arg(long, help = "Fail if zz.lockb is missing or out of sync with package.json")]
+        #[arg(
+            long,
+            help = "Fail if zz.lockb is missing or out of sync with package.json"
+        )]
         frozen_lockfile: bool,
         #[arg(long, visible_alias = "prod", help = "Skip devDependencies")]
         production: bool,
@@ -46,7 +53,11 @@ pub enum Commands {
     Run {
         #[arg(help = "Script name from package.json")]
         script: String,
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true, help = "Arguments passed to the script")]
+        #[arg(
+            trailing_var_arg = true,
+            allow_hyphen_values = true,
+            help = "Arguments passed to the script"
+        )]
         args: Vec<String>,
     },
     #[command(aliases = ["rm", "uninstall", "un"], about = "Remove packages from package.json")]
@@ -70,21 +81,33 @@ pub enum Commands {
     X {
         #[arg(help = "Package specifier (e.g. prettier or cowsay@1.5.0)")]
         package: String,
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true, help = "Arguments passed to the binary")]
+        #[arg(
+            trailing_var_arg = true,
+            allow_hyphen_values = true,
+            help = "Arguments passed to the binary"
+        )]
         args: Vec<String>,
     },
     #[command(about = "Scaffold a new project from an npm create-* template")]
     Create {
         #[arg(help = "Template name (e.g. vite, next-app, @scope/app)")]
         template: String,
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true, help = "Arguments passed to the template")]
+        #[arg(
+            trailing_var_arg = true,
+            allow_hyphen_values = true,
+            help = "Arguments passed to the template"
+        )]
         args: Vec<String>,
     },
     #[command(about = "Publish the current package to an npm-compatible registry")]
     Publish {
         #[arg(long, default_value = "latest", help = "Distribution tag")]
         tag: String,
-        #[arg(long, default_value = "public", help = "Package access (public or restricted)")]
+        #[arg(
+            long,
+            default_value = "public",
+            help = "Package access (public or restricted)"
+        )]
         access: String,
         #[arg(long, help = "Pack and validate without uploading")]
         dry_run: bool,

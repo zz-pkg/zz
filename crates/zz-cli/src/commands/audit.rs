@@ -10,7 +10,10 @@ pub async fn run_audit(json_output: bool) -> Result<()> {
     let cwd = env::current_dir().context("failed to read current working directory")?;
     let lockfile_path = cwd.join("zz.lockb");
     if !lockfile_path.exists() {
-        anyhow::bail!("no zz.lockb found in {}; run `zz install` first", cwd.display());
+        anyhow::bail!(
+            "no zz.lockb found in {}; run `zz install` first",
+            cwd.display()
+        );
     }
 
     let locked = read_lockfile(&lockfile_path)?;
@@ -84,8 +87,14 @@ pub async fn run_audit(json_output: bool) -> Result<()> {
         advisories.len()
     );
     for (_, adv) in &advisories {
-        let severity = adv.get("severity").and_then(|v| v.as_str()).unwrap_or("unknown");
-        let module = adv.get("module_name").and_then(|v| v.as_str()).unwrap_or("unknown");
+        let severity = adv
+            .get("severity")
+            .and_then(|v| v.as_str())
+            .unwrap_or("unknown");
+        let module = adv
+            .get("module_name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("unknown");
         let title = adv.get("title").and_then(|v| v.as_str()).unwrap_or("");
         let url = adv.get("url").and_then(|v| v.as_str()).unwrap_or("");
         let color = match severity {

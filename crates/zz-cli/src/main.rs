@@ -12,8 +12,8 @@ use std::collections::HashSet;
 use std::env;
 use std::fs;
 use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 use zz_core::{CachedResolution, PackageId, PackageSpec, ResolutionCache};
 use zz_lockfile::{LockfileData, read_lockfile, write_lockfile};
@@ -814,7 +814,9 @@ fn run_remove(packages: &[String]) -> Result<()> {
             let remaining_specs = read_specs_from_package_json_filtered(&pkg_json_path, false);
             let remaining_names: HashSet<CompactString> =
                 remaining_specs.iter().map(|s| s.name.clone()).collect();
-            graph.root_packages.retain(|name, _| remaining_names.contains(name));
+            graph
+                .root_packages
+                .retain(|name, _| remaining_names.contains(name));
 
             let mut reachable: HashSet<PackageId> = HashSet::new();
             let mut queue: std::collections::VecDeque<PackageId> =
@@ -864,7 +866,9 @@ fn run_remove(packages: &[String]) -> Result<()> {
                 }
             }
             if pruned_count > 0 {
-                println!("  {GRAY}Pruned {pruned_count} transitive package(s) from lockfile and node_modules{RESET}");
+                println!(
+                    "  {GRAY}Pruned {pruned_count} transitive package(s) from lockfile and node_modules{RESET}"
+                );
             }
         }
     } else {

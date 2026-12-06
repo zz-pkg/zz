@@ -173,8 +173,7 @@ impl ContentStore {
                 }
             }
 
-            let _inflight =
-                InflightGuard::new(&self.debug_inflight, &self.debug_max_inflight);
+            let _inflight = InflightGuard::new(&self.debug_inflight, &self.debug_max_inflight);
             self.debug_downloads.fetch_add(1, Ordering::Relaxed);
             let download_start = Instant::now();
             let res = registry
@@ -199,8 +198,10 @@ impl ContentStore {
                 pkg: pkg.id.to_string(),
                 source,
             })?;
-            self.debug_download_ns
-                .fetch_add(download_start.elapsed().as_nanos() as u64, Ordering::Relaxed);
+            self.debug_download_ns.fetch_add(
+                download_start.elapsed().as_nanos() as u64,
+                Ordering::Relaxed,
+            );
             self.debug_bytes
                 .fetch_add(tgz_bytes.len() as u64, Ordering::Relaxed);
             drop(_inflight);
@@ -523,7 +524,10 @@ impl ContentStore {
             }
 
             if std::env::var_os("ZZ_DEBUG_TIMING").is_some() {
-                eprintln!("fetch phase wall: {:.3}s", fetch_start.elapsed().as_secs_f64());
+                eprintln!(
+                    "fetch phase wall: {:.3}s",
+                    fetch_start.elapsed().as_secs_f64()
+                );
             }
         }
 
@@ -568,9 +572,7 @@ impl ContentStore {
         let pkg_list: Vec<(&PackageId, &ResolvedPackage)> = graph.packages.iter().collect();
         let link_total = pkg_list.len();
         let link_done = AtomicUsize::new(0);
-        let debug_file_link_ns = self
-            .debug_file_link_ns
-            .load(Ordering::Relaxed);
+        let debug_file_link_ns = self.debug_file_link_ns.load(Ordering::Relaxed);
 
         pkg_list
             .par_iter()

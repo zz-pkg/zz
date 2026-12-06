@@ -42,7 +42,11 @@ impl SpinnerUpdater {
 
 fn render_spinner_line(out: &mut std::io::Stdout, state: &SpinnerState) {
     if state.target.is_empty() {
-        let _ = write!(out, "\r\x1b[2K{CYAN}{}{RESET} {}...", state.frame, state.action);
+        let _ = write!(
+            out,
+            "\r\x1b[2K{CYAN}{}{RESET} {}...",
+            state.frame, state.action
+        );
     } else {
         let _ = write!(
             out,
