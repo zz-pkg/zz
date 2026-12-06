@@ -18,7 +18,7 @@ irm https://raw.githubusercontent.com/zz-pkg/zz/main/scripts/install.ps1 | iex
 
 **GitHub Actions**:
 ```yaml
-- uses: zz-pkg/setup-zz@v1
+- uses: zz-pkg/action-setup@v1
 - run: zz install --frozen-lockfile
 ```
 
