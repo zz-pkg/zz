@@ -14,10 +14,29 @@ Invoke-WebRequest -Uri $Url -OutFile $TmpZip
 Expand-Archive -Path $TmpZip -DestinationPath $InstallDir -Force
 Remove-Item $TmpZip -Force
 
-$UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
-if ($UserPath -notlike "*$InstallDir*") {
-    [Environment]::SetEnvironmentVariable("Path", "$UserPath;$InstallDir", "User")
-    Write-Host "Added $InstallDir to User PATH. Restart your terminal to use zz."
+$InstallDir = (Resolve-Path -LiteralPath $InstallDir).ProviderPath
+$GlobalHome = if ($env:HOME) { $env:HOME } else { $env:USERPROFILE }
+$GlobalBin = Join-Path $GlobalHome ".zz\bin"
+
+function Add-ZzPathEntries([string]$PathValue) {
+    $Entries = @($PathValue -split ";" | Where-Object { $_ -ne "" })
+    foreach ($Directory in @($InstallDir, $GlobalBin)) {
+        $NormalizedEntries = $Entries | ForEach-Object {
+            [Environment]::ExpandEnvironmentVariables($_).TrimEnd('\', '/')
+        }
+        if ($NormalizedEntries -notcontains $Directory.TrimEnd('\', '/')) {
+            $Entries += $Directory
+        }
+    }
+    return ($Entries -join ";")
 }
 
+$UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+$UpdatedUserPath = Add-ZzPathEntries $UserPath
+if ($UpdatedUserPath -ne $UserPath) {
+    [Environment]::SetEnvironmentVariable("Path", $UpdatedUserPath, "User")
+}
+$env:Path = Add-ZzPathEntries $env:Path
+
 Write-Host "Installed zz to $(Join-Path $InstallDir 'zz.exe')"
+Write-Host "Open a new terminal if an existing session does not recognize zz or globally installed package commands."
