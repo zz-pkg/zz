@@ -29,6 +29,8 @@ cargo install --path crates/zz-cli
 
 ## Usage
 
+Run `zz upgrade` to replace the running ZZ executable with the latest stable GitHub release. When ZZ detects a newer version after a command, it prints a reminder to run `zz upgrade`.
+
 ```sh
 zz init -y                  # create package.json
 zz i axios prettier         # install packages

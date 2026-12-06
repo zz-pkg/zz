@@ -11,13 +11,17 @@ path = "src/main.rs"
 anyhow.workspace = true
 clap.workspace = true
 compact_str.workspace = true
+dirs.workspace = true
 flate2.workspace = true
 hex.workspace = true
 node-semver.workspace = true
 reqwest.workspace = true
+self-replace = "1.5.1"
+semver = "1"
 serde_json.workspace = true
 sha2.workspace = true
 tar.workspace = true
+tempfile = "3"
 tokio.workspace = true
 zz-core = { path = "../zz-core" }
 zz-lockfile = { path = "../zz-lockfile" }
@@ -25,3 +29,6 @@ zz-registry = { path = "../zz-registry" }
 zz-resolver = { path = "../zz-resolver" }
 zz-scripts = { path = "../zz-scripts" }
 zz-store = { path = "../zz-store" }
+
+[target."cfg(windows)".dependencies]
+zip = { version = "4", default-features = false, features = ["deflate"] }

@@ -13,3 +13,6 @@
 - `zz trust`: Interactively review and trust blocked lifecycle scripts.
 - `zz cache <dir|clean>`: Inspect or clear the global content-addressable store.
 - `zz config <list|get <key>>`: Inspect resolved `.npmrc` and global configuration.
+- `zz upgrade` updates the running ZZ executable to the latest stable GitHub release for its platform. It leaves the executable alone if the installed version is current or newer, and requires write access to the install location.
+
+ZZ checks for a newer release during normal commands and prints a reminder on standard error after a successful command. It caches the latest version for up to 24 hours. Automatic checks are skipped in CI, for offline or silent installs, and for JSON output. Set `ZZ_NO_UPDATE_CHECK=1` to turn off automatic checks. An explicit `zz upgrade` always checks GitHub.

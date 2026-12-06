@@ -13,6 +13,8 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Commands {
+    #[command(about = "Upgrade ZZ to the latest stable release")]
+    Upgrade,
     #[command(alias = "i", about = "Install packages into node_modules")]
     Install {
         #[arg(help = "Package specifiers (e.g. axios @org/pkg@next lodash@^4.17.0)")]

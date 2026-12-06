@@ -1,6 +1,7 @@
 mod cli;
 mod commands;
 mod spinner;
+mod upgrade;
 
 use anyhow::{Context, Result};
 use clap::Parser;
@@ -39,9 +40,36 @@ fn resolution_ttl() -> Duration {
 
 #[tokio::main]
 async fn main() {
-    let cli = Cli::parse();
+    let command = Cli::parse().command;
+    let check_updates = !is_ci_env()
+        && env::var_os("ZZ_NO_UPDATE_CHECK").is_none()
+        && !matches!(
+            command,
+            Commands::Upgrade
+                | Commands::Install { offline: true, .. }
+                | Commands::Install { silent: true, .. }
+                | Commands::Audit { json: true }
+                | Commands::Lockfile { json: true }
+        );
+    let update = check_updates.then(|| tokio::spawn(upgrade::available_update()));
 
-    match cli.command {
+    run_command(command).await;
+
+    if let Some(update) = update
+        && let Ok(Some(version)) = update.await
+    {
+        eprintln!("ZZ {version} is available. Run `zz upgrade` to update.");
+    }
+}
+
+async fn run_command(command: Commands) {
+    match command {
+        Commands::Upgrade => {
+            if let Err(err) = upgrade::run().await {
+                eprintln!("{RED}Error:{RESET} {err:#}");
+                std::process::exit(1);
+            }
+        }
         Commands::Install {
             packages,
             dev,
