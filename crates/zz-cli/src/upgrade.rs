@@ -113,7 +113,7 @@ pub async fn run() -> Result<()> {
         .bytes()
         .await?;
     if let Some(digest) = asset["digest"].as_str() {
-        let actual = format!("sha256:{:x}", Sha256::digest(&archive));
+        let actual = format!("sha256:{}", hex::encode(Sha256::digest(&archive)));
         ensure!(digest == actual, "release archive checksum mismatch");
     }
 
