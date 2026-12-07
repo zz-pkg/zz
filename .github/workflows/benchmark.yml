@@ -1,0 +1,83 @@
+name: Benchmark
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: write
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Build zz (release)
+        run: cargo build --release -p zz-cli
+
+      - name: Run benchmark
+        run: |
+          chmod +x scripts/benchmark.sh
+          ./scripts/benchmark.sh benchmark-result.md
+
+      - name: Publish to benchmark branch (keep latest 10)
+        run: |
+          cp benchmark-result.md /tmp/benchmark-result.md
+          SHA_SHORT="$(git rev-parse --short HEAD)"
+          STAMP="$(date -u +'%Y%m%d-%H%M%S')"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin benchmark >/dev/null 2>&1; then
+            git fetch origin benchmark
+            git checkout -B benchmark origin/benchmark
+          else
+            git checkout --orphan benchmark
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+
+          mkdir -p results
+          cp /tmp/benchmark-result.md "results/${STAMP}-${SHA_SHORT}.md"
+
+          # Keep only the latest 10 benchmark result files
+          ls -1t results/*.md | tail -n +11 | xargs -r rm -f
+
+          {
+            echo "# zz Benchmarks"
+            echo ""
+            echo "Latest 10 benchmark runs (newest first):"
+            echo ""
+            for f in $(ls -1t results/*.md); do
+              echo "- [$(basename "$f" .md)]($f)"
+            done
+            echo ""
+            cat /tmp/benchmark-result.md
+          } > README.md
+
+          git add results README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(benchmark): add results for ${SHA_SHORT}"
+            git push origin benchmark
+          fi

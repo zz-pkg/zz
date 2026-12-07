@@ -334,24 +334,73 @@ impl ContentStore {
             return Ok(());
         }
 
-        fs::create_dir_all(&pkg_target)?;
-        let mut created_dirs: rustc_hash::FxHashSet<PathBuf> = rustc_hash::FxHashSet::default();
-        created_dirs.insert(pkg_target.clone());
-
-        for file in &manifest.files {
-            let src_blob = self.blob_path(&file.hash);
-            let dest_file = pkg_target.join(file.rel_path.as_str());
-            if let Some(parent) = dest_file.parent() {
-                if !created_dirs.contains(parent) {
-                    fs::create_dir_all(parent)?;
-                    created_dirs.insert(parent.to_path_buf());
+        #[cfg(target_os = "macos")]
+        {
+            let pkg_cache = self.root().join("pkg-cache").join(virtual_dir_name(id));
+            if !pkg_cache.exists() {
+                let tmp_cache = self.root().join("pkg-cache").join(format!(
+                    ".tmp-{}-{}-{:?}",
+                    virtual_dir_name(id),
+                    std::process::id(),
+                    std::thread::current().id()
+                ));
+                let _ = fs::remove_dir_all(&tmp_cache);
+                self.materialize_files_to_dir(manifest, &tmp_cache)?;
+                if fs::rename(&tmp_cache, &pkg_cache).is_err() {
+                    let _ = fs::remove_dir_all(&tmp_cache);
                 }
             }
-            clone_or_link(&src_blob, &dest_file, file.mode)?;
+            if pkg_cache.exists() {
+                if let Some(parent) = pkg_target.parent() {
+                    fs::create_dir_all(parent)?;
+                }
+                if clonefile_dir(&pkg_cache, &pkg_target) {
+                    self.debug_file_link_ns
+                        .fetch_add(link_start.elapsed().as_nanos() as u64, Ordering::Relaxed);
+                    return Ok(());
+                }
+            }
         }
+
+        self.materialize_files_to_dir(manifest, &pkg_target)?;
 
         self.debug_file_link_ns
             .fetch_add(link_start.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        Ok(())
+    }
+
+    fn materialize_files_to_dir(
+        &self,
+        manifest: &PackageManifest,
+        target_dir: &Path,
+    ) -> Result<(), StoreError> {
+        fs::create_dir_all(target_dir)?;
+
+        let mut created_dirs: rustc_hash::FxHashSet<&Path> =
+            rustc_hash::FxHashSet::default();
+        created_dirs.insert(Path::new(""));
+        for file in &manifest.files {
+            if let Some(rel_parent) = Path::new(file.rel_path.as_str()).parent() {
+                if !rel_parent.as_os_str().is_empty() && created_dirs.insert(rel_parent) {
+                    fs::create_dir_all(target_dir.join(rel_parent))?;
+                }
+            }
+        }
+
+        if manifest.files.len() > 16 {
+            manifest.files.par_iter().try_for_each(|file| {
+                let src_blob = self.blob_path(&file.hash);
+                let dest_file = target_dir.join(file.rel_path.as_str());
+                clone_or_link(&src_blob, &dest_file, file.mode)
+            })?;
+        } else {
+            for file in &manifest.files {
+                let src_blob = self.blob_path(&file.hash);
+                let dest_file = target_dir.join(file.rel_path.as_str());
+                clone_or_link(&src_blob, &dest_file, file.mode)?;
+            }
+        }
+
         Ok(())
     }
 
@@ -626,8 +675,9 @@ impl ContentStore {
             let top_link = pkg_path(&node_modules, root_name);
 
             if top_link.exists() || top_link.symlink_metadata().is_ok() {
-                let _ = fs::remove_dir_all(&top_link);
-                let _ = fs::remove_file(&top_link);
+                let _ = fs::remove_dir(&top_link)
+                    .or_else(|_| fs::remove_dir_all(&top_link))
+                    .or_else(|_| fs::remove_file(&top_link));
             }
             if let Some(parent) = top_link.parent() {
                 fs::create_dir_all(parent)?;
@@ -694,6 +744,20 @@ fn pkg_path(base_nm: &Path, name: &str) -> PathBuf {
         .fold(base_nm.to_path_buf(), |acc, part| acc.join(part))
 }
 
+#[cfg(target_os = "macos")]
+fn clonefile_dir(src: &Path, dest: &Path) -> bool {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let Ok(c_src) = CString::new(src.as_os_str().as_bytes()) else {
+        return false;
+    };
+    let Ok(c_dest) = CString::new(dest.as_os_str().as_bytes()) else {
+        return false;
+    };
+    // SAFETY: c_src and c_dest are valid NUL-terminated C strings.
+    unsafe { libc::clonefile(c_src.as_ptr(), c_dest.as_ptr(), 0) == 0 }
+}
+
 fn clone_or_link(src: &Path, dest: &Path, mode: u32) -> Result<(), StoreError> {
     if fs::hard_link(src, dest).is_err() {
         reflink_copy::reflink_or_copy(src, dest)?;
@@ -726,8 +790,26 @@ fn create_dir_symlink(src: &Path, dest: &Path) -> Result<(), StoreError> {
 
 #[cfg(windows)]
 fn create_dir_symlink(src: &Path, dest: &Path) -> Result<(), StoreError> {
-    std::os::windows::fs::symlink_dir(src, dest)?;
-    Ok(())
+    if std::os::windows::fs::symlink_dir(src, dest).is_ok() {
+        return Ok(());
+    }
+    // Fall back to an NTFS directory junction, which does not require
+    // Administrator privileges or Developer Mode on Windows.
+    let status = std::process::Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(dest)
+        .arg(src)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(StoreError::Io(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            format!("failed to create directory junction {} -> {}", dest.display(), src.display()),
+        )))
+    }
 }
 
 #[cfg(unix)]
@@ -738,6 +820,13 @@ fn create_file_symlink(src: &Path, dest: &Path) -> Result<(), StoreError> {
 
 #[cfg(windows)]
 fn create_file_symlink(src: &Path, dest: &Path) -> Result<(), StoreError> {
-    std::os::windows::fs::symlink_file(src, dest)?;
+    if std::os::windows::fs::symlink_file(src, dest).is_ok() {
+        return Ok(());
+    }
+    // Fall back to hard link or copy when symlink_file fails due to
+    // missing SeCreateSymbolicLinkPrivilege (OS error 1314).
+    if fs::hard_link(src, dest).is_err() {
+        fs::copy(src, dest)?;
+    }
     Ok(())
 }

@@ -2454,6 +2454,7 @@ dependencies = [
  "flate2",
  "futures",
  "hex",
+ "libc",
  "node-semver",
  "rayon",
  "reflink-copy",
