@@ -376,8 +376,7 @@ impl ContentStore {
     ) -> Result<(), StoreError> {
         fs::create_dir_all(target_dir)?;
 
-        let mut created_dirs: rustc_hash::FxHashSet<&Path> =
-            rustc_hash::FxHashSet::default();
+        let mut created_dirs: rustc_hash::FxHashSet<&Path> = rustc_hash::FxHashSet::default();
         created_dirs.insert(Path::new(""));
         for file in &manifest.files {
             if let Some(rel_parent) = Path::new(file.rel_path.as_str()).parent() {
@@ -807,7 +806,11 @@ fn create_dir_symlink(src: &Path, dest: &Path) -> Result<(), StoreError> {
     } else {
         Err(StoreError::Io(std::io::Error::new(
             std::io::ErrorKind::PermissionDenied,
-            format!("failed to create directory junction {} -> {}", dest.display(), src.display()),
+            format!(
+                "failed to create directory junction {} -> {}",
+                dest.display(),
+                src.display()
+            ),
         )))
     }
 }
