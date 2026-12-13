@@ -31,4 +31,4 @@ zz-scripts = { path = "../zz-scripts" }
 zz-store = { path = "../zz-store" }
 
 [target."cfg(windows)".dependencies]
-zip = { version = "4", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
